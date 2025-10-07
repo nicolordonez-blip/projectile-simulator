@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Projectile Motion Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            width: 100%;
+            max-width: 900px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+            color: #a0d2eb;
+        }
+        
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 25px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .simulation-area {
+            flex: 1;
+            min-width: 500px;
+            background: rgba(10, 25, 47, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 1px solid #2a4d69;
+        }
+        
+        #canvas {
+            background: linear-gradient(to bottom, #1a2a6c, #2c3e50);
+            border-radius: 10px;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            border: 1px solid #4a6fa5;
+        }
+        
+        .controls {
+            flex: 1;
+            min-width: 320px;
+            background: rgba(10, 25, 47, 0.85);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border: 1px solid #2a4d69;
+        }
+        
+        .control-group {
+            background: rgba(20, 40, 70, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #3a5f8a;
+        }
+        
+        h2 {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            color: #4fc3f7;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(79, 195, 247, 0.3);
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #bbdefb;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 10px;
+            border-radius: 5px;
+            background: #2c3e50;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #4fc3f7;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(79, 195, 247, 0.8);
+        }
+        
+        .value-display {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 1.1rem;
+            color: #e1f5fe;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+        }
+        
+        #launch-btn {
+            background: linear-gradient(to right, #00c853, #009624);
+            box-shadow: 0 4px 8px rgba(0, 200, 83, 0.3);
+        }
+        
+        #reset-btn {
+            background: linear-gradient(to right, #ff5252, #d32f2f);
+            box-shadow: 0 4px 8px rgba(255, 82, 82, 0.3);
+        }
+        
+        #clear-btn {
+            background: linear-gradient(to right, #2979ff, #2962ff);
+            box-shadow: 0 4px 8px rgba(41, 121, 255, 0.3);
+        }
+        
+        #export-btn {
+            background: linear-gradient(to right, #7e57c2, #5e35b1);
+            box-shadow: 0 4px 8px rgba(126, 87, 194, 0.3);
+        }
+        
+        #toggle-drag {
+            background: linear-gradient(to right, #ff9800, #f57c00);
+            box-shadow: 0 4px 8px rgba(255, 152, 0, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .info-panel {
+            background: rgba(20, 40, 70, 0.6);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 10px;
+            border: 1px solid #3a5f8a;
+        }
+        
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 1.05rem;
+            color: #e1f5fe;
+        }
+        
+        .info-value {
+            font-weight: bold;
+            color: #4fc3f7;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+            color: #bbdefb;
+        }
+        
+        .checkbox-container input {
+            margin-right: 10px;
+            transform: scale(1.3);
+        }
+        
+        footer {
+            margin-top: 25px;
+            text-align: center;
+            font-size: 1rem;
+            opacity: 0.7;
+            color: #a0d2eb;
+        }
+        
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .simulation-area, .controls {
+                min-width: 90%;
+            }
+            
+            .buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Advanced Projectile Motion Simulator</h1>
+        <p class="subtitle">Explore physics with air resistance, vectors, and real-time data. Perfect for classroom demonstrations!</p>
+    </header>
+    
+    <div class="container">
+        <div class="simulation-area">
+            <h2>Simulation Area</h2>
+            <canvas id="canvas" width="650" height="450"></canvas>
+            <div class="buttons">
+                <button id="launch-btn">LAUNCH</button>
+                <button id="reset-btn">RESET</button>
+                <button id="clear-btn">CLEAR PATHS</button>
+                <button id="export-btn">EXPORT DATA</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <h2>Launch Parameters</h2>
+                
+                <div class="slider-container">
+                    <label for="angle">Launch Angle: <span id="angle-value">45</span>°</label>
+                    <input type="range" id="angle" min="0" max="90" value="45">
+                </div>
+                
+                <div class="slider-container">
+                    <label for="speed">Launch Speed: <span id="speed-value">20</span> m/s</label>
+                    <input type="range" id="speed" min="5" max="40" value="20">
+                </div>
+                
+                <div class="slider-container">
+                    <label for="mass">Mass: <span id="mass-value">1.0</span> kg</label>
+                    <input type="range" id="mass" min="0.1" max="10" step="0.1" value="1.0">
+                </div>
+                
+                <div class="slider-container">
+                    <label for="drag">Air Resistance: <span id="drag-value">0.0</span></label>
+                    <input type="range" id="drag" min="0" max="0.2" step="0.01" value="0">
+                </div>
+                
+                <div class="checkbox-container">
+                    <input type="checkbox" id="show-vectors" checked>
+                    <label for="show-vectors">Show Velocity & Acceleration Vectors</label>
+                </div>
+                
+                <div class="checkbox-container">
+                    <input type="checkbox" id="show-prediction" checked>
+                    <label for="show-prediction">Show Ideal Trajectory (No Air)</label>
+                </div>
+            </div>
+            
+            <div class="info-panel">
+                <h2>Real-Time Physics Data</h2>
+                <div class="info-item">
+                    <span>Max Height:</span>
+                    <span class="info-value" id="max-height">0.0 m</span>
+                </div>
+                <div class="info-item">
+                    <span>Range:</span>
+                    <span class="info-value" id="range">0.0 m</span>
+                </div>
+                <div class="info-item">
+                    <span>Flight Time:</span>
+                    <span class="info-value" id="flight-time">0.0 s</span>
+                </div>
+                <div class="info-item">
+                    <span>Velocity:</span>
+                    <span class="info-value" id="velocity">0.0 m/s</span>
+                </div>
+                <div class="info-item">
+                    <span>Vx / Vy:</span>
+                    <span class="info-value" id="components">0.0 / 0.0 m/s</span>
+                </div>
+                <div class="info-item">
+                    <span>Kinetic Energy:</span>
+                    <span class="info-value" id="kinetic">0.0 J</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Physics Education Tool | Includes Air Resistance, Vectors & Data Export</p>
+    </footer>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Physics constants
+        const GRAVITY = 9.81; // m/s²
+        const SCALE = 12; // pixels per meter
+        const GROUND_Y = canvas.height - 60;
+        const CANNON_X = 100;
+        const CANNON_Y = GROUND_Y - 40;
+        
+        // Simulation state
+        let projectiles = [];
+        let trajectories = [];
+        let animationId = null;
+        let lastTime = 0;
+        
+        // DOM elements
+        const angleSlider = document.getElementById('angle');
+        const speedSlider = document.getElementById('speed');
+        const massSlider = document.getElementById('mass');
+        const dragSlider = document.getElementById('drag');
+        const angleValue = document.getElementById('angle-value');
+        const speedValue = document.getElementById('speed-value');
+        const massValue = document.getElementById('mass-value');
+        const dragValue = document.getElementById('drag-value');
+        const showVectors = document.getElementById('show-vectors');
+        const showPrediction = document.getElementById('show-prediction');
+        const maxHeightEl = document.getElementById('max-height');
+        const rangeEl = document.getElementById('range');
+        const flightTimeEl = document.getElementById('flight-time');
+        const velocityEl = document.getElementById('velocity');
+        const componentsEl = document.getElementById('components');
+        const kineticEl = document.getElementById('kinetic');
+        const launchBtn = document.getElementById('launch-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const exportBtn = document.getElementById('export-btn');
+        
+        // Update slider displays
+        angleSlider.addEventListener('input', () => {
+            angleValue.textContent = angleSlider.value;
+            drawScene();
+        });
+        
+        speedSlider.addEventListener('input', () => {
+            speedValue.textContent = speedSlider.value;
+            drawScene();
+        });
+        
+        massSlider.addEventListener('input', () => {
+            massValue.textContent = parseFloat(massSlider.value).toFixed(1);
+        });
+        
+        dragSlider.addEventListener('input', () => {
+            dragValue.textContent = parseFloat(dragSlider.value).toFixed(2);
+        });
+        
+        // Launch projectile
+        launchBtn.addEventListener('click', launchProjectile);
+        
+        // Reset simulation
+        resetBtn.addEventListener('click', () => {
+            projectiles = [];
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            drawScene();
+        });
+        
+        // Clear trajectories
+        clearBtn.addEventListener('click', () => {
+            trajectories = [];
+            drawScene();
+        });
+        
+        // Export trajectory data
+        exportBtn.addEventListener('click', exportData);
+        
+        // Projectile class
+        class Projectile {
+            constructor(angle, speed, mass, drag) {
+                this.angle = angle * Math.PI / 180;
+                this.speed = speed;
+                this.mass = mass;
+                this.drag = drag;
+                this.x = CANNON_X / SCALE;
+                this.y = (GROUND_Y - CANNON_Y) / SCALE;
+                this.vx = speed * Math.cos(this.angle);
+                this.vy = speed * Math.sin(this.angle);
+                this.time = 0;
+                this.maxHeight = this.y;
+                this.range = 0;
+                this.trajectory = [];
+                this.active = true;
+                this.data = []; // For export
+            }
+            
+            update(dt) {
+                if (!this.active) return;
+                
+                // Calculate speed for drag
+                const speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                
+                // Drag force (opposite to velocity direction)
+                let dragX = 0, dragY = 0;
+                if (this.drag > 0 && speed > 0) {
+                    const dragForce = this.drag * speed * speed;
+                    dragX = -dragForce * (this.vx / speed) / this.mass;
+                    dragY = -dragForce * (this.vy / speed) / this.mass;
+                }
+                
+                // Update velocities
+                this.vx += dragX * dt;
+                this.vy += (dragY - GRAVITY) * dt; // gravity is always downward
+                
+                // Update position
+                this.x += this.vx * dt;
+                this.y += this.vy * dt;
+                
+                // Track time
+                this.time += dt;
+                
+                // Record trajectory (in pixels)
+                const px = this.x * SCALE;
+                const py = GROUND_Y - this.y * SCALE;
+                this.trajectory.push({x: px, y: py});
+                
+                // Record data for export
+                this.data.push({
+                    time: this.time,
+                    x: this.x,
+                    y: this.y,
+                    vx: this.vx,
+                    vy: this.vy
+                });
+                
+                // Update max height
+                if (this.y > this.maxHeight) {
+                    this.maxHeight = this.y;
+                }
+                
+                // Check ground collision
+                if (this.y <= 0) {
+                    this.y = 0;
+                    this.active = false;
+                    this.range = this.x;
+                    updateInfoPanel(this);
+                }
+            }
+            
+            draw() {
+                const px = this.x * SCALE;
+                const py = GROUND_Y - this.y * SCALE;
+                
+                // Draw projectile
+                ctx.beginPath();
+                ctx.arc(px, py, 10, 0, Math.PI * 2);
+                ctx.fillStyle = '#FF5252';
+                ctx.fill();
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Draw trajectory
+                if (this.trajectory.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(this.trajectory[0].x, this.trajectory[0].y);
+                    for (let i = 1; i < this.trajectory.length; i++) {
+                        ctx.lineTo(this.trajectory[i].x, this.trajectory[i].y);
+                    }
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+                
+                // Draw vectors if enabled
+                if (showVectors.checked) {
+                    // Velocity vector (scaled for visibility)
+                    const vScale = 8;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + this.vx * vScale, py - this.vy * vScale);
+                    ctx.strokeStyle = '#4CAF50';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    
+                    // Acceleration vector (gravity only)
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px, py + 20); // Downward arrow
+                    ctx.strokeStyle = '#FF9800';
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    
+                    // Arrowheads
+                    drawArrowhead(ctx, px + this.vx * vScale, py - this.vy * vScale, Math.atan2(-this.vy, this.vx));
+                    drawArrowhead(ctx, px, py + 20, Math.PI/2);
+                }
+            }
+        }
+        
+        // Draw arrowhead
+        function drawArrowhead(ctx, x, y, angle) {
+            const size = 8;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-size, -size/2);
+            ctx.lineTo(-size, size/2);
+            ctx.closePath();
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.fill();
+            ctx.restore();
+        }
+        
+        // Draw the scene
+        function drawScene() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw sky gradient
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, '#1a2a6c');
+            skyGradient.addColorStop(1, '#2c3e50');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(100, 150, 200, 0.2)';
+            ctx.lineWidth = 1;
+            const gridSize = 10 * SCALE; // 10 meters
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, GROUND_Y);
+                ctx.stroke();
+            }
+            for (let y = GROUND_Y; y > 0; y -= gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw ground
+            ctx.fillStyle = '#2E7D32';
+            ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+            
+            // Draw scale indicator
+            ctx.fillStyle = 'white';
+            ctx.font = '14px Arial';
+            ctx.fillText('10 m', 10, GROUND_Y - 10);
+            ctx.beginPath();
+            ctx.moveTo(10, GROUND_Y - 15);
+            ctx.lineTo(10 + 10 * SCALE, GROUND_Y - 15);
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            // Draw cannon
+            drawCannon(parseFloat(angleSlider.value));
+            
+            // Draw ideal trajectory prediction if enabled
+            if (showPrediction.checked) {
+                drawIdealTrajectory();
+            }
+            
+            // Draw previous trajectories
+            trajectories.forEach(trajectory => {
+                if (trajectory.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(trajectory[0].x, trajectory[0].y);
+                    for (let i = 1; i < trajectory.length; i++) {
+                        ctx.lineTo(trajectory[i].x, trajectory[i].y);
+                    }
+                    ctx.strokeStyle = 'rgba(100, 200, 255, 0.5)';
+                    ctx.setLineDash([5, 5]);
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            });
+            
+            // Draw current projectiles
+            projectiles.forEach(projectile => {
+                projectile.draw();
+            });
+        }
+        
+        // Draw cannon
+        function drawCannon(angle) {
+            const barrelLength = 70;
+            const endX = CANNON_X + barrelLength * Math.cos(angle * Math.PI / 180);
+            const endY = CANNON_Y - barrelLength * Math.sin(angle * Math.PI / 180);
+            
+            // Base
+            ctx.fillStyle = '#5D4037';
+            ctx.beginPath();
+            ctx.arc(CANNON_X, CANNON_Y, 25, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Barrel
+            ctx.strokeStyle = '#795548';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(CANNON_X, CANNON_Y);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            // Wheels
+            ctx.fillStyle = '#3E2723';
+            ctx.beginPath();
+            ctx.arc(CANNON_X - 20, CANNON_Y + 20, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(CANNON_X + 20, CANNON_Y + 20, 12, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        // Draw ideal trajectory (no air resistance)
+        function drawIdealTrajectory() {
+            const angle = parseFloat(angleSlider.value) * Math.PI / 180;
+            const speed = parseFloat(speedSlider.value);
+            const g = GRAVITY;
+            
+            // Time of flight for ideal case
+            const totalTime = (2 * speed * Math.sin(angle)) / g;
+            const dt = totalTime / 100;
+            
+            ctx.beginPath();
+            for (let t = 0; t <= totalTime; t += dt) {
+                const x = (speed * Math.cos(angle)) * t;
+                const y = (speed * Math.sin(angle)) * t - 0.5 * g * t * t;
+                
+                if (y < 0) break;
+                
+                const px = CANNON_X + x * SCALE;
+                const py = GROUND_Y - y * SCALE;
+                
+                if (t === 0) {
+                    ctx.moveTo(px, py);
+                } else {
+                    ctx.lineTo(px, py);
+                }
+            }
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.7)';
+            ctx.setLineDash([8, 4]);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        // Launch projectile
+        function launchProjectile() {
+            const angle = parseFloat(angleSlider.value);
+            const speed = parseFloat(speedSlider.value);
+            const mass = parseFloat(massSlider.value);
+            const drag = parseFloat(dragSlider.value);
+            
+            const projectile = new Projectile(angle, speed, mass, drag);
+            projectiles.push(projectile);
+            
+            if (!animationId) {
+                lastTime = performance.now();
+                animate();
+            }
+        }
+        
+        // Animation loop
+        function animate(currentTime) {
+            const dt = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+            
+            // Update projectiles
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                projectiles[i].update(dt);
+                if (!projectiles[i].active) {
+                    trajectories.push([...projectiles[i].trajectory]);
+                    projectiles.splice(i, 1);
+                }
+            }
+            
+            drawScene();
+            
+            if (projectiles.length > 0) {
+                animationId = requestAnimationFrame(animate);
+            } else {
+                animationId = null;
+            }
+        }
+        
+        // Update info panel
+        function updateInfoPanel(projectile) {
+            const speed = Math.sqrt(projectile.vx * projectile.vx + projectile.vy * projectile.vy);
+            const kinetic = 0.5 * projectile.mass * speed * speed;
+            
+            maxHeightEl.textContent = projectile.maxHeight.toFixed(1) + ' m';
+            rangeEl.textContent = projectile.range.toFixed(1) + ' m';
+            flightTimeEl.textContent = projectile.time.toFixed(2) + ' s';
+            velocityEl.textContent = speed.toFixed(1) + ' m/s';
+            componentsEl.textContent = `${projectile.vx.toFixed(1)} / ${projectile.vy.toFixed(1)} m/s`;
+            kineticEl.textContent = kinetic.toFixed(1) + ' J';
+        }
+        
+        // Export trajectory data
+        function exportData() {
+            if (trajectories.length === 0) {
+                alert('No trajectory data to export!');
+                return;
+            }
+            
+            // Use the last trajectory
+            const lastProjectile = projectiles.length > 0 ? projectiles[projectiles.length - 1] : null;
+            const data = lastProjectile ? lastProjectile.data : trajectories[trajectories.length - 1].map((point, i) => ({
+                time: (i * 0.1).toFixed(2),
+                x: (point.x / SCALE).toFixed(2),
+                y: ((GROUND_Y - point.y) / SCALE).toFixed(2)
+            }));
+            
+            if (!data || data.length === 0) {
+                alert('No data available!');
+                return;
+            }
+            
+            let csv = 'Time (s),X (m),Y (m),Vx (m/s),Vy (m/s)\n';
+            data.forEach(d => {
+                csv += `${d.time},${d.x},${d.y},${d.vx || 0},${d.vy || 0}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'projectile_data.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // Initialize
+        drawScene();
+    </script>
+</body>
+</html>
